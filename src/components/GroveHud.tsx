@@ -25,6 +25,8 @@ const HOTBAR_ITEMS: ReadonlyArray<{ slot: HotbarSlot; label: string }> = [
   { slot: 4, label: "Fight Knucks" },
 ];
 
+export const KOLMO_HUB_URL = "https://kolmo.optimuspi.workers.dev/";
+export const KHR_WORLD_URL = "https://khr-world.optimuspi.workers.dev/";
 export const GARAGE_EVOLUTION_URL = "https://khr-garage.optimuspi.workers.dev/?mode=evolve";
 
 export interface GroveHudProps {
@@ -122,6 +124,24 @@ export function GroveHud({ room, evolvedGene = null }: GroveHudProps) {
         <button type="button" className="grove-btn" onClick={copyInviteLink}>
           {copied ? "Copied!" : `Copy Invite (?room=${activeRoomId})`}
         </button>
+        <a
+          href={KOLMO_HUB_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="grove-btn"
+          style={{ textDecoration: "none" }}
+        >
+          Kolmo Hub ↗
+        </a>
+        <a
+          href={KHR_WORLD_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="grove-btn"
+          style={{ textDecoration: "none" }}
+        >
+          KHR World ↗
+        </a>
         <a
           href={GARAGE_EVOLUTION_URL}
           target="_blank"

@@ -32,7 +32,9 @@ import {
     usePilotSession,
     useWorld,
     type EcctrlHandle,
+    type PilotLiveTelemetry,
 } from "@pinkaphant/kolmo";
+import { createMathCarTemplateBundle } from "@khr3/world";
 import { compileKolmogorovCarBundle, formatKolmogorovGene } from "@pinkaphant/kolmo/cars";
 import {
     ECCTRL_EXCLUDE_RAY_USERDATA,
@@ -192,6 +194,20 @@ export function GroveWorld({ room, evolvedGene = null }: GroveWorldProps): React
     const layout = useMemo(() => createGroveWorldLayout(73), []);
     const [glassShards, setGlassShards] = useState<readonly ActiveGlassShard[]>([]);
 
+    const gt380Bundle = useMemo(() => createMathCarTemplateBundle(), []);
+    const gt380MountsRef = useRef(0);
+    useEffect(() => {
+        gt380MountsRef.current += 1;
+        return () => {
+            gt380MountsRef.current -= 1;
+            queueMicrotask(() => {
+                if (gt380MountsRef.current === 0) {
+                    disposeKhrBundle(gt380Bundle, { disposeTemplate: true });
+                }
+            });
+        };
+    }, [gt380Bundle]);
+
     const evolvedBundle = useMemo(
         () => (evolvedGene != null ? compileKolmogorovCarBundle(evolvedGene >>> 0, { armorScale: 0.85 }) : null),
         [evolvedGene],
@@ -217,14 +233,17 @@ export function GroveWorld({ room, evolvedGene = null }: GroveWorldProps): React
     const lastSentW0Ref = useRef(0);
     const prevPickupStepsRef = useRef(0);
     const lastPilotedRef = useRef("");
-    const telemetryScratchRef = useRef({
-        mode: "foot" as const,
+    const telemetryScratchRef = useRef<PilotLiveTelemetry>({
+        mode: "foot",
         vehicleLabel: "",
         speedKmh: 0,
         rpm: 0,
         gear: 1,
         throttle: 0,
         slip: 0,
+        position: [0, 0, 0],
+        quaternion: [0, 0, 0, 1],
+        linearVelocity: [0, 0, 0],
     });
 
     const findVehicleEntity = useCallback(
@@ -428,6 +447,18 @@ export function GroveWorld({ room, evolvedGene = null }: GroveWorldProps): React
                 src="/models/grove_sedan.glb"
                 position={layout.wreckPose.position}
                 quaternion={layout.wreckPose.quaternion}
+            />
+            <Vehicle
+                id="grove-gt380"
+                label="KHR-GT380"
+                bundle={gt380Bundle}
+                position={[
+                    layout.pickupPose.position[0] + 6.5,
+                    layout.pickupPose.position[1] + 0.35,
+                    layout.pickupPose.position[2],
+                ]}
+                quaternion={layout.pickupPose.quaternion}
+                buoyant
             />
             {evolvedBundle && evolvedGene != null ? (
                 <Vehicle
