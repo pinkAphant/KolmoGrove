@@ -47,6 +47,14 @@ export interface GlassPaneSpawn {
     readonly heightM: number;
 }
 
+export interface PropSpawn {
+    readonly id: string;
+    readonly label: string;
+    readonly src: string;
+    readonly position: [number, number, number];
+    readonly rotationY: number;
+}
+
 export interface GroveWorldLayout {
     readonly road: Road;
     readonly terrain: Terrain;
@@ -56,10 +64,12 @@ export interface GroveWorldLayout {
     readonly groundY: (x: number, z: number) => number;
     readonly playerPos: [number, number, number];
     readonly pickupPose: ReturnType<typeof computeSplineSpawnPose>;
+    readonly evolvedCarPose: ReturnType<typeof computeSplineSpawnPose>;
     readonly wreckPose: ReturnType<typeof computeSplineSpawnPose>;
     readonly villagers: readonly VillagerSpawn[];
     readonly crates: readonly CrateSpawn[];
     readonly glassPanes: readonly GlassPaneSpawn[];
+    readonly props: readonly PropSpawn[];
 }
 
 function buildGroveLoopPoints(): V3[] {
@@ -103,6 +113,7 @@ export function createGroveWorldLayout(seed = 73): GroveWorldLayout {
     const groundY = (x: number, z: number): number => terrain.height(x, z);
 
     const pickupPose = computeSplineSpawnPose(road, 24, 0, -0.64, 0.04);
+    const evolvedCarPose = computeSplineSpawnPose(road, 36, 0, -0.64, 0.04);
     const wreckPose = computeSplineSpawnPose(road, 54, 0, -0.64, 0.04);
 
     const sPlayer = road.at(16);
@@ -190,6 +201,39 @@ export function createGroveWorldLayout(seed = 73): GroveWorldLayout {
         },
     ];
 
+    const pBaseX = px + 2.2;
+    const pBaseZ = pz + 2.4;
+    const props: PropSpawn[] = [
+        {
+            id: "prop-rambutan-chest",
+            label: "Rambutan Treasure Chest",
+            src: "/models/rmb_rambutan_treasure_chest.glb",
+            position: [pBaseX, groundY(pBaseX, pBaseZ) + 0.04, pBaseZ],
+            rotationY: -0.45,
+        },
+        {
+            id: "prop-espresso-lever",
+            label: "Crimson Espresso Machine",
+            src: "/models/pom_crimson_espresso_lever.glb",
+            position: [pBaseX + 1.9, groundY(pBaseX + 1.9, pBaseZ - 0.8) + 0.04, pBaseZ - 0.8],
+            rotationY: -0.75,
+        },
+        {
+            id: "prop-mango-arcade",
+            label: "Neon Mango Arcade",
+            src: "/models/mng_neon_mango_arcade_cab.glb",
+            position: [pBaseX - 1.8, groundY(pBaseX - 1.8, pBaseZ + 1.9) + 0.04, pBaseZ + 1.9],
+            rotationY: 0.35,
+        },
+        {
+            id: "prop-glass-beaker",
+            label: "Beaker Glass Piece",
+            src: "/models/bong_beaker_base.glb",
+            position: [pBaseX + 0.8, groundY(pBaseX + 0.8, pBaseZ + 2.1) + 0.04, pBaseZ + 2.1],
+            rotationY: 0.15,
+        },
+    ];
+
     const radarSpec: RadarSpec = {
         range: 144,
         headingUp: true,
@@ -206,9 +250,11 @@ export function createGroveWorldLayout(seed = 73): GroveWorldLayout {
         groundY,
         playerPos,
         pickupPose,
+        evolvedCarPose,
         wreckPose,
         villagers,
         crates,
         glassPanes,
+        props,
     };
 }

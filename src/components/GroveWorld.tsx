@@ -6,6 +6,7 @@ import type { Entity } from "koota";
 import {
     GLASS_PANE,
     createPristineVehicleDamage,
+    disposeKhrBundle,
     getGlassPaneState,
     getZoneCrushStep,
     ratchetGlassHit,
@@ -17,6 +18,7 @@ import {
     Actor,
     DamageDirty,
     PersistentPartTrait,
+    Prop,
     Radar,
     RoadRibbon,
     Settlement,
@@ -31,6 +33,7 @@ import {
     useWorld,
     type EcctrlHandle,
 } from "@pinkaphant/kolmo";
+import { compileKolmogorovCarBundle, formatKolmogorovGene } from "@pinkaphant/kolmo/cars";
 import {
     ECCTRL_EXCLUDE_RAY_USERDATA,
     applyLaminatedGlassShader,
@@ -60,6 +63,7 @@ import {
 import { MeleeHotbar, type MeleeHitPayload } from "./MeleeHotbar.js";
 import { RemotePlayers } from "./RemotePlayers.js";
 import { VillagerNpc } from "./VillagerNpc.js";
+import { groveAudio } from "../audio/groveAudio.js";
 
 const _poseCamDir = new THREE.Vector3();
 const _actorPos = new THREE.Vector3();
@@ -117,8 +121,11 @@ function BreakableGlassPane({
 
             if (st < 3) {
                 stampLaminatedGlassCrack(uniforms, _localHit.x, _localHit.y, 0.34, 1.0);
+                groveAudio.playGlassCrack();
                 return;
             }
+
+            groveAudio.playGlassShatter();
 
             const result = fractureGlassPaneVoronoi({
                 widthM: pane.widthM,
@@ -174,9 +181,10 @@ function BreakableGlassPane({
 
 export interface GroveWorldProps {
     readonly room?: string;
+    readonly evolvedGene?: number | null;
 }
 
-export function GroveWorld({ room }: GroveWorldProps): React.JSX.Element {
+export function GroveWorld({ room, evolvedGene = null }: GroveWorldProps): React.JSX.Element {
     const world = useWorld();
     const camera = useThree((s) => s.camera);
     const session = usePilotSession();
@@ -184,11 +192,30 @@ export function GroveWorld({ room }: GroveWorldProps): React.JSX.Element {
     const layout = useMemo(() => createGroveWorldLayout(73), []);
     const [glassShards, setGlassShards] = useState<readonly ActiveGlassShard[]>([]);
 
+    const evolvedBundle = useMemo(
+        () => (evolvedGene != null ? compileKolmogorovCarBundle(evolvedGene >>> 0, { armorScale: 0.85 }) : null),
+        [evolvedGene],
+    );
+    const evolvedMountsRef = useRef(0);
+    useEffect(() => {
+        if (!evolvedBundle) return;
+        evolvedMountsRef.current += 1;
+        return () => {
+            evolvedMountsRef.current -= 1;
+            queueMicrotask(() => {
+                if (evolvedMountsRef.current === 0) {
+                    disposeKhrBundle(evolvedBundle, { disposeTemplate: true });
+                }
+            });
+        };
+    }, [evolvedBundle]);
+
     const wreckInitializedRef = useRef(false);
     const nearWreckRef = useRef(false);
     const poseClockRef = useRef(0);
     const dmgSyncClockRef = useRef(0);
     const lastSentW0Ref = useRef(0);
+    const prevPickupStepsRef = useRef(0);
     const lastPilotedRef = useRef("");
     const telemetryScratchRef = useRef({
         mode: "foot" as const,
@@ -243,6 +270,8 @@ export function GroveWorld({ room }: GroveWorldProps): React.JSX.Element {
         const strike = hit.mesh.userData.__kolmoGlassStrike as ((pt: THREE.Vector3, dir: THREE.Vector3) => void) | undefined;
         if (strike) {
             strike(hit.point, hit.aimDir);
+        } else {
+            groveAudio.playMeleeHit(hit.slot !== 4);
         }
     }, []);
 
@@ -282,6 +311,7 @@ export function GroveWorld({ room }: GroveWorldProps): React.JSX.Element {
                 }),
             );
             roomHandle.sendPartTransfer("grove-wreck", "grove-pickup", `salvage-bolt-${count}`, repairedZone >= 0 ? repairedZone : undefined);
+            groveAudio.playSalvageRatchet(repairedZone >= 0);
             promptTextSignal.value = repairedZone >= 0 ? `Salvaged & repaired zone ${repairedZone}!` : `Salvaged part #${count}!`;
         };
         window.addEventListener("keydown", onKeyDown);
@@ -349,7 +379,10 @@ export function GroveWorld({ room }: GroveWorldProps): React.JSX.Element {
             });
         }
 
-        // Periodic pickup damage broadcast (5 Hz when changed)
+        // Procedural engine audio + periodic pickup damage broadcast (5 Hz when changed)
+        const liveTel = readPilotTelemetry(world, telemetryScratchRef.current);
+        groveAudio.updateEngine(session.mode === "car", liveTel.rpm, liveTel.speedKmh, liveTel.slip);
+
         dmgSyncClockRef.current += dt;
         if (dmgSyncClockRef.current >= 0.2) {
             dmgSyncClockRef.current = 0;
@@ -357,7 +390,12 @@ export function GroveWorld({ room }: GroveWorldProps): React.JSX.Element {
             const dmg = pickupEnt?.get(VehicleDamageTrait);
             if (dmg && (dmg.w0 ^ dmg.w1 ^ dmg.w4) !== lastSentW0Ref.current) {
                 lastSentW0Ref.current = dmg.w0 ^ dmg.w1 ^ dmg.w4;
-                pickupDamageStepsSignal.value = countTotalCrushSteps(dmg);
+                const steps = countTotalCrushSteps(dmg);
+                if (steps > prevPickupStepsRef.current) {
+                    groveAudio.playImpactCrumple(900 + (steps - prevPickupStepsRef.current) * 320);
+                }
+                prevPickupStepsRef.current = steps;
+                pickupDamageStepsSignal.value = steps;
                 roomHandle.sendVehicleDamage("grove-pickup", dmg);
             }
         }
@@ -391,6 +429,27 @@ export function GroveWorld({ room }: GroveWorldProps): React.JSX.Element {
                 position={layout.wreckPose.position}
                 quaternion={layout.wreckPose.quaternion}
             />
+            {evolvedBundle && evolvedGene != null ? (
+                <Vehicle
+                    key={`evolved-${evolvedGene >>> 0}`}
+                    id="grove-evolved"
+                    label={`Evolved ${formatKolmogorovGene(evolvedGene >>> 0)}`}
+                    bundle={evolvedBundle}
+                    position={layout.evolvedCarPose.position}
+                    quaternion={layout.evolvedCarPose.quaternion}
+                    buoyant
+                />
+            ) : null}
+
+            {layout.props.map((p) => (
+                <Prop
+                    key={p.id}
+                    id={p.id}
+                    src={p.src}
+                    position={p.position}
+                    rotation={[0, p.rotationY, 0]}
+                />
+            ))}
 
             {layout.crates.map((c) => (
                 <RigidBody key={c.id} type="dynamic" colliders={false} position={c.position} mass={28}>

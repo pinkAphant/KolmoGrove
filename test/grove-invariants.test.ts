@@ -14,6 +14,10 @@ const EXPECTED_MODELS = [
   "KolmoCrowbar.glb",
   "KolmoBrightSaber.glb",
   "KolmoFightKnucks.glb",
+  "rmb_rambutan_treasure_chest.glb",
+  "pom_crimson_espresso_lever.glb",
+  "mng_neon_mango_arcade_cab.glb",
+  "bong_beaker_base.glb",
 ] as const;
 
 const MAX_CF_ASSET_BYTES = 25 * 1024 * 1024;

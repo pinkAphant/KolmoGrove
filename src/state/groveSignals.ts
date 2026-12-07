@@ -14,6 +14,8 @@ export const salvageCountSignal = signal<number>(0);
 export const pickupDamageStepsSignal = signal<number>(0);
 export const activeDialogueSignal = signal<VillagerDialogue | null>(null);
 export const wreckSeedSignal = signal<number>(42069);
+export const audioMutedSignal = signal<boolean>(false);
+export const evolvedGeneSignal = signal<number | null>(null);
 
 export function countTotalCrushSteps(dmg: VehicleDamageWords): number {
     let total = 0;

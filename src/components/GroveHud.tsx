@@ -6,9 +6,12 @@ import {
   roomStatusSignal,
 } from "../net/useGroveRoom.js";
 import { MAX_GROVE_PLAYERS } from "../../worker/protocol.js";
+import { formatKolmogorovGene } from "@pinkaphant/kolmo/cars";
+import { groveAudio } from "../audio/groveAudio.js";
 import {
   activeDialogueSignal,
   activeSlotSignal,
+  audioMutedSignal,
   pickupDamageStepsSignal,
   promptTextSignal,
   salvageCountSignal,
@@ -22,17 +25,21 @@ const HOTBAR_ITEMS: ReadonlyArray<{ slot: HotbarSlot; label: string }> = [
   { slot: 4, label: "Fight Knucks" },
 ];
 
+export const GARAGE_EVOLUTION_URL = "https://khr-garage.optimuspi.workers.dev/?mode=evolve";
+
 export interface GroveHudProps {
   readonly room?: string;
+  readonly evolvedGene?: number | null;
 }
 
-export function GroveHud({ room }: GroveHudProps) {
+export function GroveHud({ room, evolvedGene = null }: GroveHudProps) {
   const activeRoomId = room ?? roomIdSignal.value;
   const onlineRef = useRef<HTMLSpanElement>(null);
   const statusDotRef = useRef<HTMLSpanElement>(null);
   const salvageRef = useRef<HTMLSpanElement>(null);
   const hullRef = useRef<HTMLSpanElement>(null);
   const promptRef = useRef<HTMLDivElement>(null);
+  const muteBtnRef = useRef<HTMLButtonElement>(null);
   const dialogueBoxRef = useRef<HTMLDivElement>(null);
   const dialogueSpeakerRef = useRef<HTMLSpanElement>(null);
   const dialogueLineRef = useRef<HTMLSpanElement>(null);
@@ -48,6 +55,7 @@ export function GroveHud({ room }: GroveHudProps) {
       const dmgSteps = pickupDamageStepsSignal.value;
       const prompt = promptTextSignal.value;
       const dialogue = activeDialogueSignal.value;
+      const muted = audioMutedSignal.value;
 
       if (onlineRef.current) {
         onlineRef.current.textContent = `${online}/${MAX_GROVE_PLAYERS} Online`;
@@ -77,6 +85,9 @@ export function GroveHud({ room }: GroveHudProps) {
       if (dialogue && dialogueSpeakerRef.current && dialogueLineRef.current) {
         dialogueSpeakerRef.current.textContent = dialogue.speaker;
         dialogueLineRef.current.textContent = dialogue.line;
+      }
+      if (muteBtnRef.current) {
+        muteBtnRef.current.textContent = muted ? "Audio: Off" : "Audio: On";
       }
       for (let i = 0; i < HOTBAR_ITEMS.length; i++) {
         const el = slotRefs.current[i];
@@ -111,6 +122,20 @@ export function GroveHud({ room }: GroveHudProps) {
         <button type="button" className="grove-btn" onClick={copyInviteLink}>
           {copied ? "Copied!" : `Copy Invite (?room=${activeRoomId})`}
         </button>
+        <a
+          href={GARAGE_EVOLUTION_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="grove-btn"
+          style={{ borderColor: "var(--grove-accent)", color: "var(--grove-accent)", textDecoration: "none" }}
+        >
+          Garage Evolution ↗
+        </a>
+        {evolvedGene != null ? (
+          <span className="grove-pill grove-mono" style={{ fontSize: 11, color: "var(--grove-good)" }}>
+            Spawned {formatKolmogorovGene(evolvedGene)}
+          </span>
+        ) : null}
       </div>
 
       <div className="grove-top-right">
@@ -119,6 +144,16 @@ export function GroveHud({ room }: GroveHudProps) {
           <span style={{ opacity: 0.4 }}>·</span>
           <span ref={hullRef}>Pickup Hull: Clean</span>
         </div>
+        <button
+          ref={muteBtnRef}
+          type="button"
+          className="grove-btn"
+          onClick={() => {
+            groveAudio.toggleMuted();
+          }}
+        >
+          Audio: On
+        </button>
       </div>
 
       <div className="grove-bottom-center">

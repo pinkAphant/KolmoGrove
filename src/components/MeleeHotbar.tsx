@@ -7,6 +7,7 @@ import { damp } from "maath/easing";
 import { usePilotSession } from "@pinkaphant/kolmo";
 import { getOrAttachDecalRingMesh } from "@pinkaphant/kolmo/decals";
 import { activeSlotSignal, type HotbarSlot } from "../state/groveSignals.js";
+import { groveAudio } from "../audio/groveAudio.js";
 
 const MELEE_MODELS: Readonly<Record<2 | 3 | 4, { src: string; restPos: [number, number, number]; restRot: [number, number, number]; targetLenM: number }>> = {
     2: {
@@ -165,6 +166,7 @@ export function MeleeHotbar({ onMeleeHit }: MeleeHotbarProps): React.JSX.Element
             swingTargetRef.current = 1;
             swingRecoverTimerRef.current = 0.14;
             pendingHitRef.current = true;
+            groveAudio.playMeleeSwing(e.button === 2);
         };
         gl.domElement.addEventListener("pointerdown", onPointerDown);
         return () => gl.domElement.removeEventListener("pointerdown", onPointerDown);
