@@ -19,7 +19,6 @@ import {
     DamageDirty,
     PersistentPartTrait,
     Prop,
-    Radar,
     RoadRibbon,
     Settlement,
     Terrain,
@@ -61,6 +60,7 @@ import {
     GROVE_WATER_LEVEL_M,
     createGroveWorldLayout,
     type GlassPaneSpawn,
+    type GroveWorldLayout,
 } from "../world/groveLayout.js";
 import { MeleeHotbar, type MeleeHitPayload } from "./MeleeHotbar.js";
 import { RemotePlayers } from "./RemotePlayers.js";
@@ -184,14 +184,15 @@ function BreakableGlassPane({
 export interface GroveWorldProps {
     readonly room?: string;
     readonly evolvedGene?: number | null;
+    readonly layout?: GroveWorldLayout;
 }
 
-export function GroveWorld({ room, evolvedGene = null }: GroveWorldProps): React.JSX.Element {
+export function GroveWorld({ room, evolvedGene = null, layout: providedLayout }: GroveWorldProps): React.JSX.Element {
     const world = useWorld();
     const camera = useThree((s) => s.camera);
     const session = usePilotSession();
     const actorRef = useRef<EcctrlHandle | null>(null);
-    const layout = useMemo(() => createGroveWorldLayout(73), []);
+    const layout = useMemo(() => providedLayout ?? createGroveWorldLayout(73), [providedLayout]);
     const [glassShards, setGlassShards] = useState<readonly ActiveGlassShard[]>([]);
 
     const gt380Bundle = useMemo(() => createMathCarTemplateBundle(), []);
@@ -528,7 +529,6 @@ export function GroveWorld({ room, evolvedGene = null }: GroveWorldProps): React
             <Toolgun actorRef={actorRef} defaultMode="decal" />
             <MeleeHotbar onMeleeHit={handleMeleeHit} />
             <RemotePlayers remotePlayersRef={roomHandle.remotePlayersRef} />
-            <Radar spec={layout.radarSpec} />
         </>
     );
 }
