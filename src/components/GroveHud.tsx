@@ -21,8 +21,8 @@ import {
 const HOTBAR_ITEMS: ReadonlyArray<{ slot: HotbarSlot; label: string }> = [
   { slot: 1, label: "Toolgun" },
   { slot: 2, label: "Crowbar" },
-  { slot: 3, label: "Bright Saber" },
-  { slot: 4, label: "Fight Knucks" },
+  { slot: 3, label: "Saber" },
+  { slot: 4, label: "Knucks" },
 ];
 
 export const KOLMO_HUB_URL = "https://kolmo.optimuspi.workers.dev/";
@@ -60,7 +60,7 @@ export function GroveHud({ room, evolvedGene = null }: GroveHudProps) {
       const muted = audioMutedSignal.value;
 
       if (onlineRef.current) {
-        onlineRef.current.textContent = `${online}/${MAX_GROVE_PLAYERS} Online`;
+        onlineRef.current.textContent = `${online}/${MAX_GROVE_PLAYERS}`;
       }
       if (statusDotRef.current) {
         statusDotRef.current.style.background =
@@ -74,22 +74,22 @@ export function GroveHud({ room, evolvedGene = null }: GroveHudProps) {
         salvageRef.current.textContent = `Salvage ${salvage}`;
       }
       if (hullRef.current) {
-        hullRef.current.textContent = dmgSteps === 0 ? "Pickup Hull: Clean" : `Pickup Dents: ${dmgSteps}`;
+        hullRef.current.textContent = dmgSteps === 0 ? "Hull OK" : `Dents ${dmgSteps}`;
         hullRef.current.style.color = dmgSteps === 0 ? "var(--grove-good)" : "var(--grove-warn)";
       }
       if (promptRef.current) {
-        promptRef.current.textContent =
-          prompt || "[E] Drive / Talk · [F] Salvage Wreck · [V] FPS/TPS · [Tab] Asset Studio";
+        promptRef.current.style.display = prompt ? "inline-flex" : "none";
+        promptRef.current.textContent = prompt;
       }
       if (dialogueBoxRef.current) {
-        dialogueBoxRef.current.style.display = dialogue ? "flex" : "none";
+        dialogueBoxRef.current.style.display = dialogue ? "inline-flex" : "none";
       }
       if (dialogue && dialogueSpeakerRef.current && dialogueLineRef.current) {
         dialogueSpeakerRef.current.textContent = dialogue.speaker;
         dialogueLineRef.current.textContent = dialogue.line;
       }
       if (muteBtnRef.current) {
-        muteBtnRef.current.textContent = muted ? "Audio: Off" : "Audio: On";
+        muteBtnRef.current.textContent = muted ? "Muted" : "Audio";
       }
       for (let i = 0; i < HOTBAR_ITEMS.length; i++) {
         const el = slotRefs.current[i];
@@ -110,85 +110,47 @@ export function GroveHud({ room, evolvedGene = null }: GroveHudProps) {
 
   return (
     <div className="grove-hud">
-      <div className="grove-top-left">
-        <div className="grove-pill">
+      <div className="grove-top-center">
+        <div className="grove-bar">
           <span
             ref={statusDotRef}
-            style={{ width: 8, height: 8, borderRadius: 999, display: "inline-block" }}
+            style={{ width: 6, height: 6, display: "inline-block" }}
           />
-          <strong>KolmoGrove</strong>
-          <span ref={onlineRef} className="grove-mono">
-            1/{MAX_GROVE_PLAYERS} Online
-          </span>
+          <span ref={onlineRef}>1/{MAX_GROVE_PLAYERS}</span>
+          <span style={{ opacity: 0.35 }}>|</span>
+          <span ref={salvageRef}>Salvage 0</span>
+          <span style={{ opacity: 0.35 }}>|</span>
+          <span ref={hullRef}>Hull OK</span>
+          {evolvedGene != null ? (
+            <>
+              <span style={{ opacity: 0.35 }}>|</span>
+              <span style={{ color: "var(--grove-good)" }}>{formatKolmogorovGene(evolvedGene)}</span>
+            </>
+          ) : null}
         </div>
         <button type="button" className="grove-btn" onClick={copyInviteLink}>
-          {copied ? "Copied!" : `Copy Invite (?room=${activeRoomId})`}
+          {copied ? "Copied" : "Invite"}
         </button>
-        <a
-          href={KOLMO_HUB_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="grove-btn"
-          style={{ textDecoration: "none" }}
-        >
-          Kolmo Hub ↗
+        <a href={KOLMO_HUB_URL} target="_blank" rel="noreferrer" className="grove-btn">
+          Hub ↗
         </a>
-        <a
-          href={KHR_WORLD_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="grove-btn"
-          style={{ textDecoration: "none" }}
-        >
-          KHR World ↗
-        </a>
-        <a
-          href={GARAGE_EVOLUTION_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="grove-btn"
-          style={{ borderColor: "var(--grove-accent)", color: "var(--grove-accent)", textDecoration: "none" }}
-        >
-          Garage Evolution ↗
-        </a>
-        {evolvedGene != null ? (
-          <span className="grove-pill grove-mono" style={{ fontSize: 11, color: "var(--grove-good)" }}>
-            Spawned {formatKolmogorovGene(evolvedGene)}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="grove-top-right">
-        <div className="grove-pill grove-mono">
-          <span ref={salvageRef}>Salvage 0</span>
-          <span style={{ opacity: 0.4 }}>·</span>
-          <span ref={hullRef}>Pickup Hull: Clean</span>
-        </div>
         <button
           ref={muteBtnRef}
           type="button"
           className="grove-btn"
-          onClick={() => {
-            groveAudio.toggleMuted();
-          }}
+          onClick={() => groveAudio.toggleMuted()}
         >
-          Audio: On
+          Audio
         </button>
       </div>
 
       <div className="grove-bottom-center">
-        <div
-          ref={dialogueBoxRef}
-          className="grove-pill"
-          style={{ display: "none", maxWidth: 520, gap: 8, borderRadius: 12 }}
-        >
+        <div ref={dialogueBoxRef} className="grove-bar" style={{ display: "none", maxWidth: 460 }}>
           <strong ref={dialogueSpeakerRef} style={{ color: "var(--grove-accent)" }} />
           <span ref={dialogueLineRef} />
         </div>
 
-        <div ref={promptRef} className="grove-pill" style={{ fontSize: 11, color: "var(--grove-muted)" }}>
-          [E] Drive / Talk · [F] Salvage Wreck · [V] FPS/TPS · [Tab] Asset Studio
-        </div>
+        <div ref={promptRef} className="grove-bar" style={{ display: "none", color: "var(--grove-accent)" }} />
 
         <div className="grove-hotbar">
           {HOTBAR_ITEMS.map((item, idx) => (
@@ -203,9 +165,7 @@ export function GroveHud({ room, evolvedGene = null }: GroveHudProps) {
                 activeSlotSignal.value = item.slot;
               }}
             >
-              <span className="grove-mono" style={{ opacity: 0.7 }}>
-                [{item.slot}]
-              </span>
+              <span style={{ opacity: 0.55 }}>{item.slot}</span>
               <span>{item.label}</span>
             </button>
           ))}

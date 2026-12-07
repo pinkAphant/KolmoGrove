@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { useRapier } from "@react-three/rapier";
 import { damp } from "maath/easing";
-import { usePilotSession } from "@pinkaphant/kolmo";
+import { usePilotSession, type EcctrlHandle } from "@pinkaphant/kolmo";
 import { getOrAttachDecalRingMesh } from "@pinkaphant/kolmo/decals";
 import { activeSlotSignal, type HotbarSlot } from "../state/groveSignals.js";
 import { groveAudio } from "../audio/groveAudio.js";
@@ -48,6 +48,7 @@ export interface MeleeHitPayload {
 }
 
 export interface MeleeHotbarProps {
+    readonly actorRef?: React.RefObject<EcctrlHandle | null>;
     readonly onMeleeHit?: (hit: MeleeHitPayload) => void;
 }
 
@@ -119,7 +120,7 @@ function ViewModelSlot({
     );
 }
 
-export function MeleeHotbar({ onMeleeHit }: MeleeHotbarProps): React.JSX.Element {
+export function MeleeHotbar({ actorRef, onMeleeHit }: MeleeHotbarProps): React.JSX.Element {
     const camera = useThree((s) => s.camera);
     const scene = useThree((s) => s.scene);
     const gl = useThree((s) => s.gl);
@@ -163,6 +164,8 @@ export function MeleeHotbar({ onMeleeHit }: MeleeHotbarProps): React.JSX.Element
             activeSlotRef.current = slot;
             if (slot === 1) return;
             if (e.button !== 0 && e.button !== 2) return;
+            // First mouse left-click on canvas locks pointer; don't misfire a swing before lock.
+            if (e.pointerType === "mouse" && e.button === 0 && !document.pointerLockElement) return;
             swingTargetRef.current = 1;
             swingRecoverTimerRef.current = 0.14;
             pendingHitRef.current = true;
@@ -191,16 +194,18 @@ export function MeleeHotbar({ onMeleeHit }: MeleeHotbarProps): React.JSX.Element
             camera.getWorldPosition(_aimOrigin);
             camera.getWorldDirection(_aimDir).normalize();
 
-            // Rapier impulse against dynamic physics props / crates
+            // Rapier impulse against dynamic physics props / crates (exclude player's own collider & body!)
             const ray = new rapier.Ray(
                 { x: _aimOrigin.x, y: _aimOrigin.y, z: _aimOrigin.z },
                 { x: _aimDir.x, y: _aimDir.y, z: _aimDir.z },
             );
-            const rHit = rapierWorld.castRay(ray, reachM, true);
+            const selfCollider = actorRef?.current?.collider ?? undefined;
+            const selfBody = actorRef?.current?.body ?? null;
+            const rHit = rapierWorld.castRay(ray, reachM, true, undefined, undefined, selfCollider, selfBody ?? undefined);
             if (rHit) {
                 const col = rHit.collider;
                 const body = col.parent();
-                if (body && body.isDynamic()) {
+                if (body && body.isDynamic() && (!selfBody || body.handle !== selfBody.handle)) {
                     const impulseMag = slot === 3 ? 42 : slot === 2 ? 32 : 24;
                     body.applyImpulse(
                         {
@@ -213,13 +218,21 @@ export function MeleeHotbar({ onMeleeHit }: MeleeHotbarProps): React.JSX.Element
                 }
             }
 
-            // Three.js mesh raycast for DecalRingMesh + glass / vehicle damage hooks
+            // Three.js mesh raycast for DecalRingMesh + glass / vehicle damage hooks (skip UIKit HUD & viewmodels)
             _raycaster.set(_aimOrigin, _aimDir);
             _raycaster.far = reachM;
             const hits = _raycaster.intersectObjects(scene.children, true);
             const hit = hits.find((h) => {
                 const m = h.object as THREE.Mesh;
-                return m.isMesh && !m.name.startsWith("Kolmo_Decal_") && m.name !== "Kolmo_GhostSnapPreview";
+                if (!m.isMesh || m.name.startsWith("Kolmo_Decal_") || m.name === "Kolmo_GhostSnapPreview") return false;
+                let p: THREE.Object3D | null = m;
+                while (p) {
+                    if ((p as THREE.Camera).isCamera || p.name === "KhrBody_ViewModel" || "properties" in p || "panelMaterial" in p) {
+                        return false;
+                    }
+                    p = p.parent;
+                }
+                return true;
             });
             if (hit) {
                 const hitMesh = hit.object as THREE.Mesh;

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { effect } from "@preact/signals-core";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { ConvexHullCollider, CuboidCollider, RigidBody } from "@react-three/rapier";
@@ -194,6 +195,13 @@ export function GroveWorld({ room, evolvedGene = null, layout: providedLayout }:
     const actorRef = useRef<EcctrlHandle | null>(null);
     const layout = useMemo(() => providedLayout ?? createGroveWorldLayout(73), [providedLayout]);
     const [glassShards, setGlassShards] = useState<readonly ActiveGlassShard[]>([]);
+    const [toolgunEquipped, setToolgunEquipped] = useState<boolean>(() => activeSlotSignal.value === 1);
+
+    useEffect(() => {
+        return effect(() => {
+            setToolgunEquipped(activeSlotSignal.value === 1);
+        });
+    }, []);
 
     const gt380Bundle = useMemo(() => createMathCarTemplateBundle(), []);
     const gt380MountsRef = useRef(0);
@@ -432,7 +440,7 @@ export function GroveWorld({ room, evolvedGene = null, layout: providedLayout }:
             <Settlement batches={layout.batches} />
             <Water level={GROVE_WATER_LEVEL_M} />
 
-            <Actor ref={actorRef} position={layout.playerPos} view="fps" />
+            <Actor ref={actorRef} position={layout.playerPos} view="fps" src="/models/Teala_Rigged.glb" />
 
             <Vehicle
                 id="grove-pickup"
@@ -453,12 +461,8 @@ export function GroveWorld({ room, evolvedGene = null, layout: providedLayout }:
                 id="grove-gt380"
                 label="KHR-GT380"
                 bundle={gt380Bundle}
-                position={[
-                    layout.pickupPose.position[0] + 6.5,
-                    layout.pickupPose.position[1] + 0.35,
-                    layout.pickupPose.position[2],
-                ]}
-                quaternion={layout.pickupPose.quaternion}
+                position={evolvedBundle ? [layout.evolvedCarPose.position[0], layout.evolvedCarPose.position[1] + 0.1, layout.evolvedCarPose.position[2] + 8] : layout.evolvedCarPose.position}
+                quaternion={layout.evolvedCarPose.quaternion}
                 buoyant
             />
             {evolvedBundle && evolvedGene != null ? (
@@ -526,8 +530,8 @@ export function GroveWorld({ room, evolvedGene = null, layout: providedLayout }:
                 <VillagerNpc key={v.id} villager={v} />
             ))}
 
-            <Toolgun actorRef={actorRef} defaultMode="decal" />
-            <MeleeHotbar onMeleeHit={handleMeleeHit} />
+            {toolgunEquipped ? <Toolgun actorRef={actorRef} defaultMode="decal" /> : null}
+            <MeleeHotbar actorRef={actorRef} onMeleeHit={handleMeleeHit} />
             <RemotePlayers remotePlayersRef={roomHandle.remotePlayersRef} />
         </>
     );

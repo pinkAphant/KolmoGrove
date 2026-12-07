@@ -112,9 +112,9 @@ export function createGroveWorldLayout(seed = 73): GroveWorldLayout {
     );
     const groundY = (x: number, z: number): number => terrain.height(x, z);
 
-    const pickupPose = computeSplineSpawnPose(road, 24, 0, -0.64, 0.04);
-    const evolvedCarPose = computeSplineSpawnPose(road, 36, 0, -0.64, 0.04);
-    const wreckPose = computeSplineSpawnPose(road, 54, 0, -0.64, 0.04);
+    const pickupPose = computeSplineSpawnPose(road, 24, 0, -0.72, 0.25);
+    const evolvedCarPose = computeSplineSpawnPose(road, 36, 0, -0.72, 0.25);
+    const wreckPose = computeSplineSpawnPose(road, 54, 0, -0.72, 0.25);
 
     const sPlayer = road.at(16);
     const px = sPlayer.pos[0] + (sPlayer.left?.[0] ?? 1) * 4.5;

@@ -12,6 +12,7 @@ class GroveAudioEngine {
     private engineOscA: OscillatorNode | null = null;
     private engineOscB: OscillatorNode | null = null;
     private unlockBound = false;
+    private unlocked = false;
 
     constructor() {
         this.bindUnlock();
@@ -21,6 +22,7 @@ class GroveAudioEngine {
         if (this.unlockBound || typeof window === "undefined") return;
         this.unlockBound = true;
         const unlock = () => {
+            this.unlocked = true;
             const ctx = this.ensureContext();
             if (ctx && ctx.state === "suspended") {
                 void ctx.resume();
@@ -41,7 +43,7 @@ class GroveAudioEngine {
 
     private ensureContext(): AudioContext | null {
         if (typeof window === "undefined") return null;
-        if (audioMutedSignal.value) return null;
+        if (!this.unlocked || audioMutedSignal.value) return null;
         if (!this.ctx) {
             const Ctor =
                 window.AudioContext ||
