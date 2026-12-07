@@ -1,4 +1,4 @@
-# KolmoGrove — Agent Contract (`@pinkaphant/kolmo@0.24.0`)
+# KolmoGrove — Agent Contract (`@pinkaphant/kolmo@0.25.6`)
 
 ## Architecture & Invariants
 - **`[1, 1, 1]` SI Metres (`+Y` up, `+Z` forward):** All physics roots (`<Actor>`, `<Vehicle>`, `<Prop>`, `<Terrain>`, `<Settlement>`) run at unit `[1, 1, 1]` scale under `<Physics timeStep="vary">`.
