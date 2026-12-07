@@ -1,0 +1,124 @@
+:root {
+  color-scheme: dark;
+  --grove-bg: oklch(14% 0.008 260 / 0.86);
+  --grove-border: oklch(40% 0.015 255 / 0.55);
+  --grove-text: oklch(95% 0.006 250);
+  --grove-muted: oklch(72% 0.014 250);
+  --grove-accent: oklch(78% 0.14 195);
+  --grove-good: oklch(76% 0.15 155);
+  --grove-warn: oklch(80% 0.15 80);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.grove-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  color: var(--grove-text);
+  user-select: none;
+}
+
+.grove-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--grove-bg);
+  border: 1px solid var(--grove-border);
+  backdrop-filter: blur(10px);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.grove-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid var(--grove-border);
+  background: oklch(22% 0.015 255 / 0.9);
+  color: var(--grove-text);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.grove-btn:hover {
+  border-color: var(--grove-accent);
+  background: oklch(26% 0.03 215 / 0.95);
+}
+
+.grove-top-left {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grove-top-right {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grove-bottom-center {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.grove-hotbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--grove-bg);
+  border: 1px solid var(--grove-border);
+  backdrop-filter: blur(10px);
+}
+
+.grove-slot {
+  pointer-events: auto;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--grove-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.grove-slot.active {
+  color: var(--grove-text);
+  background: oklch(28% 0.04 205 / 0.85);
+  border-color: var(--grove-accent);
+}
+
+.grove-mono {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
