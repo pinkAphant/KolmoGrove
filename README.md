@@ -1,9 +1,9 @@
 # KolmoGrove
 
-1–18 player `@pinkaphant/kolmo@0.24.0` town vertical slice deployed on Cloudflare Workers + `PartyServer` (`hibernate: true`) + Durable Object SQLite.
+1–18 player `@pinkaphant/kolmo@0.24.1` town vertical slice deployed on Cloudflare Workers + `PartyServer` (`hibernate: true`) + Durable Object SQLite.
 
 ## Stack & Features
-- **Engine (`@pinkaphant/kolmo@0.24.0`):** `<Game>`, `<Terrain>`, `<Settlement>`, `<Water>`, `<Actor>`, `<Vehicle>`, `<Toolgun>`, `<Hud actorId="pilot" />`.
+- **Engine (`@pinkaphant/kolmo@0.24.1`):** `<Game>`, `<Terrain>`, `<Settlement>`, `<Water>`, `<Actor>`, `<Vehicle>`, `<Toolgun>`, `<Hud actorId="pilot" />`.
 - **Vehicles & 20-Byte Damage:** `grove_pickup.glb` (drivable `CLICK-CLACK` doors + repairable hull) and `grove_sedan.glb` (`rollDeterministicJunkWreck(42069)` salvageable wreck) using `VehicleDamageTrait` + `DamageDirty` + `DecalRingMesh`.
 - **Hotbar (`1`–`4`):** `[1] Toolgun` (BVH bullet decals + 2-stage Voronoi glass shatter), `[2] Salvage Crowbar`, `[3] Bright Saber`, `[4] Fight Knucks`.
 - **Town & NPCs:** `@khr3/c12@0.4.1` town square with hinged doors and 3 rigged 73-bone villagers (`Teala_Rigged.glb`, `TurnipWizard_Rigged.glb`, `ScrapBlacksmith_Rigged.glb`).
